@@ -1,0 +1,39 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Giai nen
+        run: unzip -o ChongNhinTrom_v20.zip -d src
+
+      - name: Tai model
+        run: |
+          A=src/app/src/main/assets
+          Z=https://github.com/opencv/opencv_zoo/raw/main/models
+          mkdir -p $A
+          curl -fL -o $A/yunet.onnx $Z/face_detection_yunet/face_detection_yunet_2023mar.onnx
+          curl -fL -o $A/sface.onnx $Z/face_recognition_sface/face_recognition_sface_2021dec.onnx
+          curl -fL -o $A/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build
+        run: gradle -p src assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChongNhinTrom-apk
+          path: src/app/build/outputs/apk/debug/*.apk
